@@ -53,8 +53,12 @@ if not df.empty:
     st.subheader("Price History Trends")
 
     # Ensuring Streamlit line_chart can read it cleanly
-    chart_data = df.pivot(index="Timestamp", columns="Product Name", values="Price (£)")
-    st.line_chart(chart_data)
+    #chart_data = df.pivot(index="Timestamp", columns="Product Name", values="Price (£)")
+    #st.line_chart(chart_data)
+
+    chart_df = df.copy()
+    chart_df["Timestamp"] = pd.to_datetime(chart_df["Timestamp"])
+    st.line_chart(data=chart_df, x="Timestamp", y="Price (£)", color="Product Name")
 
     # Raw Data table with download option
     st.subheader("Audit Logs")
