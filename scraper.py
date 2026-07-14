@@ -60,6 +60,7 @@ def track_prices():
         # Get all the items we want to track
         products = cursor.execute("SELECT * FROM products").fetchall()
 
+        timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         for product in products:
             try:
                 response = requests.get(product["url"], headers=ua.headers.get(), timeout=10)
@@ -70,10 +71,8 @@ def track_prices():
                     # Targeting the price element
                     price_text = soup.find("p", class_="price_color").text
                     price = float(price_text.replace("£", "").replace("$", "").strip())
-                    print(f"Price = {price}")
 
                     # Log the current timestamp
-                    timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
                     cursor.execute("""INSERT INTO price_history (product_id, price, timestamp)
                                       VALUES (?, ?, ?)
                                    """, (product["id"], price, timestamp))
