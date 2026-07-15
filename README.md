@@ -8,3 +8,11 @@ Prerequisits:
 - BeautifulSoup4
 - ua-generator
 - Streamlit
+
+To run:
+In the terminal, while in the repository's root directory type the following:
+        ```streamlit run app.py```
+
+NOTE:
+- You might need to press the RUN button a few times for the plot to finally
+  appear in the line chart.

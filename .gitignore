@@ -1,2 +1,12 @@
 # Virtual Environment files
 .venv
+
+# Python cache files
+__pycache__/
+*.pyc
+
+# Streamlit local configuration
+.streamlit/
+
+# Local database
+data/
