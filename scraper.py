@@ -39,7 +39,14 @@ def init_db():
         conn.commit()
 
 def add_product(name, url):
-    """Seeds tracked products into the database"""
+    """Adds a product into the database of tracked products"""
+    if (name == None):
+        ua = ua_generator.generate(device="desktop")
+        response = requests.get(url, headers=ua.headers.get(), timeout=10)
+        soup = BeautifulSoup(response.content, "html.parser")
+
+        name = soup.find("div", class_="col-sm-6 product_main").find("h1").text
+
     with sqlite3.connect(str(DB_PATH)) as conn:
         cursor = conn.cursor()
         try:
