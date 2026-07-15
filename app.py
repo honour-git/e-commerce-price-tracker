@@ -1,13 +1,41 @@
 # An interactive client dashboard
 
-import streamlit as st
-import pandas as pd
+# Utitilty modules
+import re
 import sqlite3
 from pathlib import Path
 from datetime import datetime
+
+# GUI related modules
+import pandas as pd
+import streamlit as st
+
 import scraper
 
 DB_PATH = Path("data/price_tracker.db")
+
+def load_data():
+    """Fetch and process data for visualisation"""
+    with sqlite3.connect(DB_PATH) as conn:
+        query = """SELECT p.name as "Product Name", ph.price as "Price (£)", ph.timestamp as "Timestamp"
+                   FROM price_history ph
+                   JOIN products p ON ph.product_id = p.id
+                   ORDER BY ph.timestamp ASC
+                """
+        return pd.read_sql_query(query, conn)
+
+def verify_url(url):
+    """Verifies that the provided url is a valid product url for books.toscrape.com
+       Returns True if the url is valid and False otherwise.
+    """
+    if url:
+        # ^https?://(www\.)?books\.toscrape\.com/  --> Matches the domain (with/without www, http or https)
+        # catalogue/[a-zA-Z0-9-]+_\d+/index\.html$ --> Matches '/catalogue/slug_digits/index.html'
+        pattern = r"^https?://(www\.)?books\.toscrape\.com/catalogue/[a-zA-Z0-9-]+_\d+/index\.html$"
+        return bool(re.match(pattern, url))
+    else:
+        return False
+
 
 # Page Layout
 st.set_page_config(page_title="Competitor Price Tracker", page_icon="📊", layout="wide")
@@ -21,20 +49,24 @@ scraper.add_product("Set Me Free", "http://books.toscrape.com/catalogue/set-me-f
 
 # Sidebar controls
 st.sidebar.header("Controls")
-if st.sidebar.button("Run Live Price Check", type="primary"):
+
+# Allow for adding a product to track
+st.sidebar.subheader("Add New Product (Optional)")
+new_product_url = st.sidebar.text_input("Enter the product URL", 
+                                            placeholder="http://books.toscrape.com/catalogue/shakespeares-sonnets_989/index.html")
+
+if (verify_url(new_product_url)):
+    scraper.add_product(None, new_product_url)
+    st.sidebar.success("Product added successfully")
+elif (new_product_url):
+    st.sidebar.error("Please enter a valid product books.toscrape.com URL")
+
+
+st.sidebar.subheader("Run Live Price Check")
+if st.sidebar.button("RUN", type="primary"):
     with st.spinner("Scraping competitor sites..."):
         scraper.track_prices()
     st.sidebar.success("Prices updated successfully!")
-
-def load_data():
-    """Fetch and process data for visualisation"""
-    with sqlite3.connect(DB_PATH) as conn:
-        query = """SELECT p.name as "Product Name", ph.price as "Price (£)", ph.timestamp as "Timestamp"
-                   FROM price_history ph
-                   JOIN products p ON ph.product_id = p.id
-                   ORDER BY ph.timestamp ASC
-                """
-        return pd.read_sql_query(query, conn)
 
 df = load_data()
 
@@ -62,7 +94,7 @@ if not df.empty:
 
     # Raw Data table with download option
     st.subheader("Audit Logs")
-    st.dataframe(df, use_container_width=True)
+    st.dataframe(df, width="stretch")
 
     csv = df.to_csv(index=False).encode("utf-8")
     current_date = datetime.now().strftime("%Y_%m_%d")
