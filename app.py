@@ -29,6 +29,8 @@ def verify_url(url):
        Returns True if the url is valid and False otherwise.
     """
     if url:
+        if url == '':
+            return False
         # ^https?://(www\.)?books\.toscrape\.com/  --> Matches the domain (with/without www, http or https)
         # catalogue/[a-zA-Z0-9-]+_\d+/index\.html$ --> Matches '/catalogue/slug_digits/index.html'
         pattern = r"^https?://(www\.)?books\.toscrape\.com/catalogue/[a-zA-Z0-9-]+_\d+/index\.html$"
@@ -36,6 +38,10 @@ def verify_url(url):
     else:
         return False
 
+def handle_new_product():
+    """Handles the newly provided product url and clears text input of the 'Add new product' section"""
+    st.session_state.extracted_product_url = st.session_state.new_product_text_key
+    st.session_state.new_product_text_key = ""
 
 # Page Layout
 st.set_page_config(page_title="Competitor Price Tracker", page_icon="📊", layout="wide")
@@ -52,13 +58,20 @@ st.sidebar.header("Controls")
 
 # Allow for adding a product to track
 st.sidebar.subheader("Add New Product (Optional)")
-new_product_url = st.sidebar.text_input("Enter the product URL", 
-                                            placeholder="http://books.toscrape.com/catalogue/shakespeares-sonnets_989/index.html")
 
-if (verify_url(new_product_url)):
-    scraper.add_product(None, new_product_url)
+if ("extracted_product_url" not in st.session_state):
+    st.session_state.extracted_product_url = ""
+
+st.sidebar.text_input("Enter the product URL",
+                       placeholder="http://books.toscrape.com/catalogue/shakespeares-sonnets_989/index.html",
+                       key="new_product_text_key",
+                       on_change=handle_new_product
+                       )
+
+if (verify_url(st.session_state.extracted_product_url)):
+    scraper.add_product(None, st.session_state.extracted_product_url)
     st.sidebar.success("Product added successfully")
-elif (new_product_url):
+elif (st.session_state.extracted_product_url):
     st.sidebar.error("Please enter a valid product books.toscrape.com URL")
 
 
